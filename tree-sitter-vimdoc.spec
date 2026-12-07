@@ -5,8 +5,8 @@
 %define     libname %mklibname tree-sitter-vimdoc 
 %define     devname %mklibname tree-sitter-vimdoc 
 
-Name:       %{libname} 
-Version:    3.0.0 
+Name:       tree-sitter-vimdoc
+Version:    4.3.0 
 Release:    1
 SOURCE0:    https://github.com/neovim/tree-sitter-vimdoc/archive/v%{version}.tar.gz
 Summary:    Tree-sitter VIMDOC parser library   
@@ -14,34 +14,45 @@ URL:        https://github.com/neovim/tree-sitter-vimdoc
 License:    Apache_2.0 
 Group:      System/Libraries/C_C++
 
-Provides:   %{libname} = %{EVRD}
+BuildRequires: make
+BuildRequires: tree-sitter_cli
 
 %description
-Tree-sitter VIMDOC parser library
+Tree-sitter parser for Vim help files.
 
 # ───────────────────────────────────────────────────────────────────────────── #
-%package    static 
 
+%package -n %{libname}
+Summary:    Tree-sitter VIMDOC parser library
+Group:      System/Libraries/C_C++
+Requires:   %{name} = %{EVRD}
+
+%description -n %{libname}
+Tree-sitter VIMDOC parser library.
+
+# ───────────────────────────────────────────────────────────────────────────── #
+
+%package -n %{libname}-static
 Summary:    Tree-sitter VIMDOC parser static library 
+Group:      System/Libraries/C_C++
 
-%description static
+%description -n %{libname}-static
 Tree-sitter VIMDOC parser static library
 
 # ───────────────────────────────────────────────────────────────────────────── #
 
-%package    devel
+%package -n %{libname}-devel
 Summary:    Development files for %{name}
+Group:      System/Libraries/C_C++
 Requires:   %{libname} = %{EVRD}
 
-%description devel
+%description -n %{libname}-devel
 Development files (Headers etc.) for %{name}
 
 # ───────────────────────────────────────────────────────────────────────────── #
+
 %prep
-%setup -c
-
-mv tree-sitter-%{tslanguage}-%{version}/* .
-
+%autosetup -p1
 
 # ───────────────────────────────────────────────────────────────────────────── #
 
@@ -58,47 +69,54 @@ mv tree-sitter-%{tslanguage}-%{version}/* .
 
 %install
 %make_install \
-        CC="%{__cc}" \
-        CFLAGS="%{optflags}" \
-        LDFLAGS="%{build_ldflags}" \
-        PREFIX="%{_prefix}" \
-        LIBDIR="%{_libdir}" 
+    CC="%{__cc}" \
+    CFLAGS="%{optflags}" \
+    LDFLAGS="%{build_ldflags}" \
+    PREFIX="%{_prefix}" \
+    LIBDIR="%{_libdir}" \
+    PARSER_URL="%{url}"
 
 install -d %{buildroot}%{_libdir}/tree_sitter
+
+install -d %{buildroot}%{_datadir}/tree-sitter/queries/%{tslanguage}
+
+install -m644 queries/vimdoc/*.scm \
+    %{buildroot}%{_datadir}/tree-sitter/queries/%{tslanguage}/
 
 
 libs=$(ls "%{buildroot}%{_libdir}" | \
     sed "/libtree-sitter-%{tslanguage}[^.]*\.so\.[0-9][0-9]*$/!d")
 
-# Create symlink in tree_sitter directory to be used by Neovim  
 for lib in $libs; do
     shortname=$(echo "$lib" | sed "s/libtree-sitter-\(%{tslanguage}[^.]*\).*$/\1/")
-    ln -s -r "%{buildroot}%{_libdir}/${lib}" \
+    ln -sr "%{buildroot}%{_libdir}/${lib}" \
         "%{buildroot}%{_libdir}/tree_sitter/${shortname}.so"
 done
 
 
+# ───────────────────────────────────────────────────────────────────────────── #
+
+%files
+%license LICENSE*
+%doc README*
+%{_datadir}/tree-sitter/queries/%{tslanguage}/
 
 # ───────────────────────────────────────────────────────────────────────────── #
 
-%files 
+%files -n %{libname}
 %{_libdir}/*.so.*
 %{_libdir}/tree_sitter/*.so
-%license  LICENSE*
-%doc README*
 
 # ───────────────────────────────────────────────────────────────────────────── #
 
-%files devel
-%{_includedir}/*
-%{_libdir}/*.so
-%{_libdir}/pkgconfig/*
-%license  LICENSE*
-%doc    README*
+%files -n %{libname}-devel
+%{_includedir}/tree_sitter/tree-sitter-vimdoc.h
+%{_libdir}/libtree-sitter-vimdoc.so
+%{_libdir}/pkgconfig/tree-sitter-vimdoc.pc
 
 # ───────────────────────────────────────────────────────────────────────────── #
 
-%files static
+%files -n %{libname}-static
 %{_libdir}/libtree-sitter-vimdoc*.a
 
 
